@@ -37,7 +37,6 @@ use plagiarism_dixeo\event\analysis_requested;
 use plagiarism_dixeo\feedback\presubmission_feedback_storage;
 use plagiarism_dixeo\feedback\review_feedback;
 
-
 /**
  * Submits an assign review job; client polls get_assign_job_status for the result.
  *

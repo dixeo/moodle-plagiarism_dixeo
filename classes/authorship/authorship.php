@@ -24,7 +24,6 @@
 
 namespace plagiarism_dixeo\authorship;
 
-
 /**
  * Plugin config gates, record state, locking and objective grade helpers.
  */

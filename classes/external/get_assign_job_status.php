@@ -37,7 +37,6 @@ use plagiarism_dixeo\authorship\authorship_persistence_adapter;
 use plagiarism_dixeo\feedback\presubmission_feedback_storage;
 use plagiarism_dixeo\feedback\review_feedback;
 
-
 /**
  * Returns assign UX job status and mapped result for review or grade flows.
  *

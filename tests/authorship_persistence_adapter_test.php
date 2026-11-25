@@ -25,7 +25,6 @@
 
 namespace plagiarism_dixeo;
 
-
 /**
  * CRUD tests for the assign UX persistence adapter.
  *

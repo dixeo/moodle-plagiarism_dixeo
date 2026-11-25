@@ -40,7 +40,6 @@ use plagiarism_dixeo\authorship\authorship_persistence_adapter;
 use plagiarism_dixeo\event\authorship_checked;
 use plagiarism_dixeo\feature_settings;
 
-
 /**
  * Authorship confidence (+ optional quiz) via Dixeo_API jobs.
  *

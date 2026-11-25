@@ -27,7 +27,6 @@ namespace plagiarism_dixeo\external;
 use context_module;
 use core_external\external_api;
 
-
 /**
  * Shared access helpers for assign Analyze / authorship web services.
  */

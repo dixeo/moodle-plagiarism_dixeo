@@ -28,7 +28,6 @@ namespace plagiarism_dixeo;
 use plagiarism_dixeo\authorship\author_storage;
 use plagiarism_dixeo\authorship\authorship;
 
-
 /**
  * Unit coverage for authorship helpers (no AI / edai path).
  *

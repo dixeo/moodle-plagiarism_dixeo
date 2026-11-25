@@ -36,7 +36,6 @@ use local_dixeo\service\assign_submission_reader;
 use plagiarism_dixeo\authorship\authorship_persistence_adapter;
 use plagiarism_dixeo\event\analysis_requested;
 
-
 /**
  * Submits an assign grade job; client polls get_assign_job_status for the result.
  */

@@ -38,7 +38,6 @@ use plagiarism_dixeo\authorship\authorship_persistence_adapter;
 use plagiarism_dixeo\authorship\quiz_session;
 use plagiarism_dixeo\event\verification_submitted;
 
-
 /**
  * Final authorship evaluation via Dixeo_API, then persistence.
  */
