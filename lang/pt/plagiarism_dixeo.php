@@ -55,6 +55,7 @@ $string['display_initial_score'] = 'Pontuação inicial: {$a} %';
 $string['display_initial_score_visibility_help'] = 'Mostrar a pontuação inicial de autoria, obtida da leitura do conteúdo submetido. Com «Mostrar pontuação e comentário» também é mostrada a explicação. Aplica-se apenas quando foi gerado um teste de verificação.';
 $string['display_test_score'] = 'Pontuação do teste: {$a} %';
 $string['display_test_score_visibility_help'] = 'Mostrar ao estudante a nota do teste de verificação. Com «Mostrar pontuação e comentário» também é mostrado como o teste foi avaliado. Aplica-se apenas quando foi concluído um teste de verificação.';
+$string['dixeo:configure'] = 'Configurar as funcionalidades Dixeo de um trabalho';
 $string['dixeo:mod_assign_grade_submission'] = 'Avaliar o trabalho com IA';
 $string['dixeo:mod_assign_pre_submission'] = 'Obter comentários sobre o trabalho antes de submeter';
 $string['enable_auto_grading'] = 'Aplicar as notas automaticamente';

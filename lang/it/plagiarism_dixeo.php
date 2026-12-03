@@ -55,6 +55,7 @@ $string['display_initial_score'] = 'Punteggio iniziale: {$a} %';
 $string['display_initial_score_visibility_help'] = 'Mostra il punteggio iniziale di paternità, ottenuto dalla lettura del contenuto consegnato. Con «Mostra punteggio e commento» viene anche mostrata la spiegazione. Si applica solo quando è stato generato un test di verifica.';
 $string['display_test_score'] = 'Punteggio del test: {$a} %';
 $string['display_test_score_visibility_help'] = 'Mostra allo studente il voto del test di verifica. Con «Mostra punteggio e commento» viene anche mostrato come il test è stato valutato. Si applica solo quando è stato completato un test di verifica.';
+$string['dixeo:configure'] = 'Configurare le funzioni Dixeo di un compito';
 $string['dixeo:mod_assign_grade_submission'] = 'Valutare il compito con l\'IA';
 $string['dixeo:mod_assign_pre_submission'] = 'Ricevere un feedback sul compito prima della consegna';
 $string['enable_auto_grading'] = 'Applica i voti automaticamente';

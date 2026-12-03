@@ -45,4 +45,15 @@ $capabilities = [
             'manager'        => CAP_ALLOW,
         ],
     ],
+    // Course editors: switch on the assignment features that send student work to Dixeo and start paid jobs.
+    'plagiarism/dixeo:configure' => [
+        'riskbitmask'  => RISK_PERSONAL,
+        'captype'      => 'write',
+        'contextlevel' => CONTEXT_MODULE,
+        'archetypes'   => [
+            'editingteacher' => CAP_ALLOW,
+            'manager'        => CAP_ALLOW,
+        ],
+        'clonepermissionsfrom' => 'moodle/course:update',
+    ],
 ];

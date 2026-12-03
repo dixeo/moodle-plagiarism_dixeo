@@ -55,6 +55,7 @@ $string['display_initial_score'] = 'Anfangsergebnis: {$a} %';
 $string['display_initial_score_visibility_help'] = 'Das anfängliche Urheberschaftsergebnis aus dem Abgabeinhalt anzeigen. Bei „Ergebnis und Feedback anzeigen“ wird auch die Begründung angezeigt. Gilt nur, wenn ein Verifizierungstest erzeugt wurde.';
 $string['display_test_score'] = 'Testergebnis: {$a} %';
 $string['display_test_score_visibility_help'] = 'Die Note des Verifizierungstests dem Studierenden anzeigen. Bei „Ergebnis und Feedback anzeigen“ wird auch erklärt, wie der Test bewertet wurde. Gilt nur, wenn ein Verifizierungstest abgeschlossen wurde.';
+$string['dixeo:configure'] = 'Dixeo-Funktionen einer Aufgabe konfigurieren';
 $string['dixeo:mod_assign_grade_submission'] = 'Aufgabe mit KI bewerten';
 $string['dixeo:mod_assign_pre_submission'] = 'Feedback zur Aufgabe vor der Abgabe erhalten';
 $string['enable_auto_grading'] = 'Noten automatisch übernehmen';

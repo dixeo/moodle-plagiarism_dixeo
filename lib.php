@@ -627,6 +627,7 @@ function plagiarism_dixeo_dixeo_settings(): array {
             'plugingroup' => 'plagiarism_dixeo',
             'help' => 'assignment_feedback_enabled_help',
             'sensitive' => false,
+            'editcapability' => 'plagiarism/dixeo:configure',
         ],
         [
             'key' => 'assign_trigger',
@@ -667,6 +668,7 @@ function plagiarism_dixeo_dixeo_settings(): array {
             'plugingroup' => 'plagiarism_dixeo',
             'help' => 'authorship_enabled_desc',
             'sensitive' => false,
+            'editcapability' => 'plagiarism/dixeo:configure',
         ],
         [
             'key' => 'verification_test',
@@ -681,6 +683,7 @@ function plagiarism_dixeo_dixeo_settings(): array {
             'help' => 'verification_test_help',
             'sensitive' => false,
             'requires' => 'authorship_enabled',
+            'editcapability' => 'plagiarism/dixeo:configure',
         ],
         [
             'key' => 'authorship_threshold',
@@ -713,6 +716,7 @@ function plagiarism_dixeo_dixeo_settings(): array {
             'plugingroup' => 'plagiarism_dixeo',
             'help' => 'grading_enabled_help',
             'sensitive' => false,
+            'editcapability' => 'plagiarism/dixeo:configure',
         ],
         [
             'key' => 'enable_auto_grading',
@@ -727,6 +731,7 @@ function plagiarism_dixeo_dixeo_settings(): array {
             'help' => 'enable_auto_grading_help',
             'sensitive' => false,
             'requires' => 'grading_enabled',
+            'editcapability' => 'plagiarism/dixeo:configure',
         ],
     ];
 }

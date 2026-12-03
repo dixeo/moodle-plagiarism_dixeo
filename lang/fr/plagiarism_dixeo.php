@@ -55,6 +55,7 @@ $string['display_initial_score'] = 'Score initial : {$a} %';
 $string['display_initial_score_visibility_help'] = 'Afficher le score d\'authenticité initial, obtenu à partir du contenu remis. Avec « Afficher le score et le commentaire », l\'explication du score est également affichée. S\'applique uniquement lorsqu\'un test de vérification a été généré.';
 $string['display_test_score'] = 'Score du test : {$a} %';
 $string['display_test_score_visibility_help'] = 'Afficher la note du test de vérification à l\'étudiant. Avec « Afficher le score et le commentaire », l\'explication de la notation du test est également affichée. S\'applique uniquement lorsqu\'un test de vérification a été terminé.';
+$string['dixeo:configure'] = 'Configurer les fonctionnalités Dixeo d\'un devoir';
 $string['dixeo:mod_assign_grade_submission'] = 'Noter un devoir avec l\'IA';
 $string['dixeo:mod_assign_pre_submission'] = 'Obtenir un retour sur le devoir avant la remise';
 $string['enable_auto_grading'] = 'Appliquer les notes automatiquement';

@@ -55,6 +55,7 @@ $string['display_initial_score'] = 'Initial score: {$a}%';
 $string['display_initial_score_visibility_help'] = 'Show the initial authorship score, taken from reading the submitted content. With "Display score and feedback", the explanation behind the score is shown too. Only applies when a verification test was generated.';
 $string['display_test_score'] = 'Test score: {$a}%';
 $string['display_test_score_visibility_help'] = 'Show the verification test grade to the student. With "Display score and feedback", the explanation of how the test was graded is shown too. Only applies when a verification test was completed.';
+$string['dixeo:configure'] = 'Configure the Dixeo features of an assignment';
 $string['dixeo:mod_assign_grade_submission'] = 'Grade assignment with AI';
 $string['dixeo:mod_assign_pre_submission'] = 'Get feedback on assignment before submitting';
 $string['enable_auto_grading'] = 'Apply grades automatically';

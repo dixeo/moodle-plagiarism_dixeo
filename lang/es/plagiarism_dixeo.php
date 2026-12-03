@@ -55,6 +55,7 @@ $string['display_initial_score'] = 'Puntuación inicial: {$a} %';
 $string['display_initial_score_visibility_help'] = 'Mostrar la puntuación inicial de autoría, obtenida al leer el contenido entregado. Con «Mostrar puntuación y comentario» también se muestra la explicación. Solo se aplica cuando se ha generado una prueba de verificación.';
 $string['display_test_score'] = 'Puntuación de la prueba: {$a} %';
 $string['display_test_score_visibility_help'] = 'Mostrar al estudiante la nota de la prueba de verificación. Con «Mostrar puntuación y comentario» también se muestra cómo se calificó la prueba. Solo se aplica cuando se ha completado una prueba de verificación.';
+$string['dixeo:configure'] = 'Configurar las funciones de Dixeo de una tarea';
 $string['dixeo:mod_assign_grade_submission'] = 'Calificar la tarea con IA';
 $string['dixeo:mod_assign_pre_submission'] = 'Obtener comentarios sobre la tarea antes de entregar';
 $string['enable_auto_grading'] = 'Aplicar las calificaciones automáticamente';
