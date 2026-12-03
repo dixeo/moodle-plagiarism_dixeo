@@ -117,7 +117,7 @@ class verify_authorship extends external_api {
             $cm = get_coursemodule_from_instance('assign', (int) $submission->assignment, 0, false, MUST_EXIST);
             $courseid = (int) $cm->course;
         } catch (\Throwable $e) {
-            return self::payload(false, 0.0, '', 'failed', 0, response_factory::safe_message($e));
+            return self::payload(false, '', 'failed', 0, response_factory::safe_message($e));
         }
 
         // Once the clock has run out only the answers already stored count, whatever is sent now.
@@ -154,7 +154,6 @@ class verify_authorship extends external_api {
             if (!$operation->completed) {
                 return self::payload(
                     false,
-                    0.0,
                     $operation->jobid,
                     'failed',
                     $courseid,
@@ -164,7 +163,7 @@ class verify_authorship extends external_api {
 
             $mapped = $service->map_authorship_result(assign_ux_service::MODE_FINAL, $operation->result);
             if (isset($mapped['error'])) {
-                return self::payload(false, 0.0, $operation->jobid, 'failed', $courseid, $mapped['error']);
+                return self::payload(false, $operation->jobid, 'failed', $courseid, $mapped['error']);
             }
 
             $final = (float) $mapped['final_confidence'];
@@ -179,29 +178,24 @@ class verify_authorship extends external_api {
                 $mapped['question_feedbacks'] ?? []
             );
             if (!$updated) {
-                return self::payload(false, 0.0, $operation->jobid, 'failed', $courseid, '');
+                return self::payload(false, $operation->jobid, 'failed', $courseid, '');
             }
 
-            return self::payload(
-                true,
-                (float) ($updated->final_confidence ?? $final),
-                $operation->jobid,
-                'completed',
-                $courseid,
-                ''
-            );
+            return self::payload(true, $operation->jobid, 'completed', $courseid, '');
         } catch (\required_capability_exception | \require_login_exception | consent_required_exception $e) {
             throw $e;
         } catch (\Throwable $e) {
-            return self::payload(false, 0.0, '', 'failed', $courseid, response_factory::safe_message($e));
+            return self::payload(false, '', 'failed', $courseid, response_factory::safe_message($e));
         }
     }
 
     /**
      * Build the WS result payload.
      *
+     * The final confidence is never returned: the panels are the only place it is shown,
+     * under the teacher's visibility settings.
+     *
      * @param bool $success Success flag.
-     * @param float $finalconfidence Final confidence.
      * @param string $jobid Job id.
      * @param string $status Status.
      * @param int $courseid Course id.
@@ -210,7 +204,6 @@ class verify_authorship extends external_api {
      */
     protected static function payload(
         bool $success,
-        float $finalconfidence,
         string $jobid,
         string $status,
         int $courseid,
@@ -218,7 +211,6 @@ class verify_authorship extends external_api {
     ): array {
         return [
             'success' => $success,
-            'final_confidence' => $finalconfidence,
             'jobid' => $jobid,
             'status' => $status,
             'progress' => ($status === 'completed' || $status === 'failed') ? 100 : 0,
@@ -235,7 +227,6 @@ class verify_authorship extends external_api {
     public static function execute_returns(): external_single_structure {
         return new external_single_structure([
             'success' => new external_value(PARAM_BOOL, 'Whether verification was saved.'),
-            'final_confidence' => new external_value(PARAM_FLOAT, 'Final confidence score 0-100.'),
             'jobid' => new external_value(PARAM_RAW, 'Remote job id.'),
             'status' => new external_value(PARAM_ALPHA, 'Job/flow status.'),
             'progress' => new external_value(PARAM_INT, 'Progress 0–100.'),

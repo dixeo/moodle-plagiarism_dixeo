@@ -125,10 +125,11 @@ final class check_authorship_resume_test extends \advanced_testcase {
         $mock->expects($this->never())->method('submit_authorship_and_wait');
         service_factory::set_test_assign_ux_service($mock);
 
-        $result = check_authorship::execute('mod_assign', 'submission', (int) $seed['assign']->cmid);
+        $result = $this->cleaned_check_result((int) $seed['assign']->cmid);
 
         $this->assertSame((int) $seed['record']->id, $result['record_id']);
-        $this->assertSame(42.0, $result['score']);
+        $this->assertArrayNotHasKey('score', $result);
+        $this->assertArrayNotHasKey('threshold', $result);
         $this->assertSame('completed', $result['status']);
         $this->assertArrayNotHasKey('quiz_html', $result);
         $this->assertStringNotContainsString('Resume?', json_encode($result));
@@ -172,17 +173,17 @@ final class check_authorship_resume_test extends \advanced_testcase {
             ])
         );
 
-        $result = check_authorship::execute('mod_assign', 'submission', (int) $seed['assign']->cmid);
+        $result = $this->cleaned_check_result((int) $seed['assign']->cmid);
 
         $this->assertSame('completed', $result['status']);
-        $this->assertSame(64.0, $result['score']);
+        $this->assertArrayNotHasKey('score', $result);
         $this->assertSame(0, $result['record_id']);
         $stored = author_storage::get_record((int) $seed['record']->id);
         $this->assertSame(author_storage::STATUS_COMPLETE, $stored->status);
         $this->assertSame(64.0, (float) $stored->final_confidence);
     }
 
-    public function test_a_settled_result_carries_the_assignment_threshold(): void {
+    public function test_a_settled_result_does_not_return_the_assignment_threshold(): void {
         $seed = $this->seed_open_quiz(author_storage::STATUS_COMPLETE);
         $this->use_assignment_threshold((int) $seed['assign']->cmid, '40', '80');
         $this->setUser($seed['student']);
@@ -190,13 +191,14 @@ final class check_authorship_resume_test extends \advanced_testcase {
         $mock->expects($this->never())->method('submit_authorship_and_wait');
         service_factory::set_test_assign_ux_service($mock);
 
-        $result = check_authorship::execute('mod_assign', 'submission', (int) $seed['assign']->cmid);
+        $result = $this->cleaned_check_result((int) $seed['assign']->cmid);
 
         $this->assertSame('completed', $result['status']);
-        $this->assertSame(40.0, $result['threshold']);
+        $this->assertArrayNotHasKey('threshold', $result);
+        $this->assertArrayNotHasKey('score', $result);
     }
 
-    public function test_a_failed_check_carries_the_assignment_threshold(): void {
+    public function test_a_failed_check_does_not_return_the_assignment_threshold(): void {
         $seed = $this->seed_open_quiz(author_storage::STATUS_FAILED);
         $this->use_assignment_threshold((int) $seed['assign']->cmid, '40', '80');
         $this->setUser($seed['student']);
@@ -206,10 +208,96 @@ final class check_authorship_resume_test extends \advanced_testcase {
             ->willReturn(\local_dixeo\dto\operation_result::failed('Timed out.'));
         service_factory::set_test_assign_ux_service($mock);
 
-        $result = check_authorship::execute('mod_assign', 'submission', (int) $seed['assign']->cmid);
+        $result = $this->cleaned_check_result((int) $seed['assign']->cmid);
 
         $this->assertSame('failed', $result['status']);
-        $this->assertSame(40.0, $result['threshold']);
+        $this->assertArrayNotHasKey('threshold', $result);
+        $this->assertArrayNotHasKey('score', $result);
+    }
+
+    public function test_a_new_check_returns_no_score_when_the_scores_are_hidden(): void {
+        $seed = $this->seed_open_quiz(author_storage::STATUS_FAILED);
+        set_config('verification_test', 0, 'plagiarism_dixeo');
+        $this->hide_scores((int) $seed['assign']->cmid);
+        $this->setUser($seed['student']);
+        $mock = $this->createMock(assign_ux_service::class);
+        $mock->expects($this->once())
+            ->method('submit_authorship_and_wait')
+            ->willReturn(new \local_dixeo\dto\operation_result(true, 'job-confidence', ['confidence' => 91.0]));
+        $mock->method('map_authorship_result')->willReturn(['confidence' => 91.0, 'explanation' => '']);
+        $mock->expects($this->once())
+            ->method('apply_authorship_confidence')
+            ->willReturn(author_storage::get_record((int) $seed['record']->id));
+        service_factory::set_test_assign_ux_service($mock);
+
+        $result = $this->cleaned_check_result((int) $seed['assign']->cmid);
+
+        $this->assertSame('completed', $result['status']);
+        $this->assertSame(0, $result['record_id']);
+        $this->assertArrayNotHasKey('score', $result);
+        $this->assertArrayNotHasKey('threshold', $result);
+    }
+
+    public function test_a_resumed_quiz_returns_no_score_when_the_scores_are_hidden(): void {
+        $seed = $this->seed_open_quiz(author_storage::STATUS_VERIFICATION_IN_PROGRESS);
+        $this->hide_scores((int) $seed['assign']->cmid);
+        $this->setUser($seed['student']);
+        $mock = $this->createMock(assign_ux_service::class);
+        $mock->expects($this->never())->method('submit_authorship_and_wait');
+        service_factory::set_test_assign_ux_service($mock);
+
+        $result = $this->cleaned_check_result((int) $seed['assign']->cmid);
+
+        $this->assertSame((int) $seed['record']->id, $result['record_id']);
+        $this->assertArrayNotHasKey('score', $result);
+        $this->assertArrayNotHasKey('threshold', $result);
+    }
+
+    public function test_a_settled_result_returns_no_score_when_the_scores_are_hidden(): void {
+        $seed = $this->seed_open_quiz(author_storage::STATUS_COMPLETE);
+        author_storage::update_record((int) $seed['record']->id, ['final_confidence' => 64.0]);
+        $this->hide_scores((int) $seed['assign']->cmid);
+        $this->setUser($seed['student']);
+        $mock = $this->createMock(assign_ux_service::class);
+        $mock->expects($this->never())->method('submit_authorship_and_wait');
+        service_factory::set_test_assign_ux_service($mock);
+
+        $result = $this->cleaned_check_result((int) $seed['assign']->cmid);
+
+        $this->assertSame('completed', $result['status']);
+        $this->assertSame(0, $result['record_id']);
+        $this->assertArrayNotHasKey('score', $result);
+        $this->assertArrayNotHasKey('threshold', $result);
+    }
+
+    /**
+     * Run check_authorship and clean its result against the declared return structure.
+     *
+     * @param int $cmid Assignment course module id.
+     * @return array
+     */
+    private function cleaned_check_result(int $cmid): array {
+        $result = check_authorship::execute('mod_assign', 'submission', $cmid);
+        return \core_external\external_api::clean_returnvalue(check_authorship::execute_returns(), $result);
+    }
+
+    /**
+     * Hide the initial, verification and final scores from students on the assignment.
+     *
+     * @param int $cmid Assignment course module id.
+     */
+    private function hide_scores(int $cmid): void {
+        $context = \context_module::instance($cmid);
+        foreach ([feature_settings::SHOW_INITIAL, feature_settings::SHOW_TEST, feature_settings::SHOW_FINAL] as $name) {
+            service_factory::get_settings_config()->set(
+                'plagiarism_dixeo',
+                $name,
+                $context,
+                \plagiarism_plugin_dixeo::VISIBILITY_HIDE,
+                false
+            );
+        }
+        \plagiarism_plugin_dixeo::purge_activity_config_cache($cmid);
     }
 
     /**

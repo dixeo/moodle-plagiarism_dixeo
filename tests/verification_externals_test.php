@@ -445,6 +445,34 @@ final class verification_externals_test extends \advanced_testcase {
         $this->assertSame(80.0, (float) author_storage::get_record((int) $this->record->id)->final_confidence);
     }
 
+    public function test_a_completed_verification_returns_no_final_confidence_when_the_scores_are_hidden(): void {
+        $context = \context_module::instance((int) $this->assign->cmid);
+        foreach ([feature_settings::SHOW_INITIAL, feature_settings::SHOW_TEST, feature_settings::SHOW_FINAL] as $name) {
+            service_factory::get_settings_config()->set(
+                'plagiarism_dixeo',
+                $name,
+                $context,
+                \plagiarism_plugin_dixeo::VISIBILITY_HIDE,
+                false
+            );
+        }
+        \plagiarism_plugin_dixeo::purge_activity_config_cache((int) $this->assign->cmid);
+        $this->setUser($this->student);
+        start_verification::execute((int) $this->record->id);
+        $this->mock_final_evaluation(80.0);
+
+        $result = \core_external\external_api::clean_returnvalue(
+            verify_authorship::execute_returns(),
+            verify_authorship::execute((int) $this->record->id, json_encode(['q1' => 'true']))
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame('completed', $result['status']);
+        $this->assertArrayNotHasKey('final_confidence', $result);
+        $this->assertArrayNotHasKey('score', $result);
+        $this->assertSame(80.0, (float) author_storage::get_record((int) $this->record->id)->final_confidence);
+    }
+
     public function test_a_quiz_being_evaluated_elsewhere_is_refused(): void {
         global $CFG;
 
@@ -572,10 +600,14 @@ final class verification_externals_test extends \advanced_testcase {
         $this->setUser($this->student);
         $this->forbid_sends();
 
-        $result = check_authorship::execute('mod_assign', 'submission', (int) $this->assign->cmid);
+        $result = \core_external\external_api::clean_returnvalue(
+            check_authorship::execute_returns(),
+            check_authorship::execute('mod_assign', 'submission', (int) $this->assign->cmid)
+        );
 
         $this->assertSame('completed', $result['status']);
-        $this->assertSame(35.0, $result['score']);
+        $this->assertArrayNotHasKey('score', $result);
+        $this->assertArrayNotHasKey('threshold', $result);
         $this->assertSame(0, $result['record_id']);
         $this->assertSame(35.0, (float) author_storage::get_record((int) $this->record->id)->final_confidence);
     }

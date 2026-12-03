@@ -93,7 +93,7 @@ class check_authorship extends external_api {
 
         $modulecontext = \context_module::instance((int) $cm->id);
         if (!authorship::is_enabled($modulecontext)) {
-            return self::result_payload(100.0, 0, '', 'completed', $courseid, $threshold);
+            return self::result_payload(0, '', 'completed', $courseid);
         }
 
         try {
@@ -106,32 +106,18 @@ class check_authorship extends external_api {
             $lock = authorship::acquire_lock('authorship_submission_' . $itemid);
             if (!$lock) {
                 $msg = get_string('assign_ux_result_missing', 'local_dixeo');
-                return self::result_payload(50.0, 0, $msg, 'failed', $courseid, $threshold);
+                return self::result_payload(0, $msg, 'failed', $courseid);
             }
             try {
                 $existing = $itemid > 0
                     ? author_storage::get_record_by_context((int) $USER->id, 'mod_assign', 'submission', $itemid)
                     : null;
                 if (authorship::is_resumable_record($existing)) {
-                    return self::result_payload(
-                        (float) ($existing->initial_confidence ?? 50.0),
-                        (int) $existing->id,
-                        '',
-                        'completed',
-                        $courseid,
-                        $threshold
-                    );
+                    return self::result_payload((int) $existing->id, '', 'completed', $courseid);
                 }
                 // A finished result is final for this submission: it is returned, never re-run.
                 if ($existing && authorship::is_settled($existing)) {
-                    return self::result_payload(
-                        (float) ($existing->final_confidence ?? $existing->initial_confidence ?? 50.0),
-                        0,
-                        '',
-                        'completed',
-                        $courseid,
-                        $threshold
-                    );
+                    return self::result_payload(0, '', 'completed', $courseid);
                 }
 
                 return self::run_check($service, $cm, $courseid, $itemid, $threshold);
@@ -141,10 +127,10 @@ class check_authorship extends external_api {
         } catch (\required_capability_exception | \require_login_exception | consent_required_exception $e) {
             throw $e;
         } catch (job_quota_exceeded_exception $e) {
-            return self::result_payload(50.0, 0, $e->getMessage(), 'failed', $courseid, $threshold);
+            return self::result_payload(0, $e->getMessage(), 'failed', $courseid);
         } catch (\Throwable $e) {
             $safe = response_factory::safe_message($e);
-            return self::result_payload(50.0, 0, $safe, 'failed', $courseid, $threshold);
+            return self::result_payload(0, $safe, 'failed', $courseid);
         }
     }
 
@@ -182,12 +168,12 @@ class check_authorship extends external_api {
         );
         if (!$confidenceop->completed) {
             $msg = get_string('assign_ux_result_missing', 'local_dixeo');
-            return self::result_payload(50.0, 0, $msg, 'failed', $courseid, $threshold, $confidenceop->jobid);
+            return self::result_payload(0, $msg, 'failed', $courseid, $confidenceop->jobid);
         }
 
         $mapped = $service->map_authorship_result(assign_ux_service::MODE_CONFIDENCE, $confidenceop->result);
         if (isset($mapped['error'])) {
-            return self::result_payload(50.0, 0, $mapped['error'], 'failed', $courseid, $threshold, $confidenceop->jobid);
+            return self::result_payload(0, $mapped['error'], 'failed', $courseid, $confidenceop->jobid);
         }
 
         $score = (float) $mapped['confidence'];
@@ -212,12 +198,12 @@ class check_authorship extends external_api {
             );
             if (!$quizop->completed) {
                 $msg = get_string('assign_ux_result_missing', 'local_dixeo');
-                return self::result_payload($score, 0, $msg, 'failed', $courseid, $threshold, $quizop->jobid);
+                return self::result_payload(0, $msg, 'failed', $courseid, $quizop->jobid);
             }
 
             $quizmapped = $service->map_authorship_result(assign_ux_service::MODE_QUIZ, $quizop->result);
             if (isset($quizmapped['error'])) {
-                return self::result_payload($score, 0, $quizmapped['error'], 'failed', $courseid, $threshold, $quizop->jobid);
+                return self::result_payload(0, $quizmapped['error'], 'failed', $courseid, $quizop->jobid);
             }
 
             $quizdata = ['questions' => $quizmapped['questions']];
@@ -245,41 +231,30 @@ class check_authorship extends external_api {
 
         $recordid = ($record && $quizdata) ? (int) $record->id : 0;
 
-        return self::result_payload(
-            $score,
-            $recordid,
-            '',
-            'completed',
-            $courseid,
-            $threshold,
-            $lastjobid
-        );
+        return self::result_payload($recordid, '', 'completed', $courseid, $lastjobid);
     }
 
     /**
      * Build the WS result payload.
      *
-     * @param float $score Confidence score.
+     * Scores and the assignment threshold are never returned: the panels are the only place
+     * they are shown, under the teacher's visibility settings.
+     *
      * @param int $recordid Record id of a quiz to sit, or 0.
      * @param string $errormessage Error message.
      * @param string $status Status.
      * @param int $courseid Course id.
-     * @param float $threshold Assignment confidence threshold.
      * @param string $jobid Job id.
      * @return array
      */
     protected static function result_payload(
-        float $score,
         int $recordid,
         string $errormessage,
         string $status,
         int $courseid,
-        float $threshold,
         string $jobid = ''
     ): array {
         return [
-            'score' => $score,
-            'threshold' => $threshold,
             'record_id' => $recordid,
             'jobid' => $jobid,
             'status' => $status,
@@ -296,8 +271,6 @@ class check_authorship extends external_api {
      */
     public static function execute_returns(): external_single_structure {
         return new external_single_structure([
-            'score' => new external_value(PARAM_FLOAT, 'Authorship confidence 0-100.'),
-            'threshold' => new external_value(PARAM_FLOAT, 'Threshold below which quiz is required.'),
             'record_id' => new external_value(
                 PARAM_INT,
                 'Authorship record id when a verification quiz is waiting; its questions come from get_verification_quiz.'
