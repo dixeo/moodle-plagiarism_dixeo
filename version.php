@@ -31,5 +31,5 @@ $plugin->supported = [405, 405];
 $plugin->maturity  = MATURITY_ALPHA;
 $plugin->release   = '0.3.0';
 $plugin->dependencies = [
-    'local_dixeo' => 2026111600,
+    'local_dixeo' => 2026112704,
 ];

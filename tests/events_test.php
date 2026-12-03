@@ -162,6 +162,37 @@ final class events_test extends \advanced_testcase {
         $this->assertSame($submissionid, $events[0]->other['itemid']);
     }
 
+    public function test_teacher_assist_works_when_the_student_has_an_authorship_record(): void {
+        $submissionid = $this->enable_and_submit();
+        $this->assertNotNull(author_storage::create_record(
+            (int) $this->student->id,
+            'mod_assign',
+            'submission',
+            $submissionid,
+            ['initial_confidence' => 90.0]
+        ));
+        $teacher = $this->getDataGenerator()->create_and_enrol($this->course, 'editingteacher');
+        $mock = $this->createMock(assign_ux_service::class);
+        $mock->expects($this->once())
+            ->method('submit_grade')
+            ->willReturnCallback(
+                function (int $courseid, int $cmid, int $userid, ?\local_dixeo\dto\job_quota $quota = null): operation_result {
+                    $this->assertNull($quota);
+                    return operation_result::pending('job-grade', 'pending', 0);
+                }
+            );
+        service_factory::set_test_assign_ux_service($mock);
+        $this->setUser($teacher);
+
+        $result = \core_external\external_api::clean_returnvalue(
+            mod_assign_grade_submission::execute_returns(),
+            mod_assign_grade_submission::execute((int) $this->assign->cmid, (int) $this->student->id)
+        );
+
+        $this->assertSame('pending', $result['status'], $result['errormessage']);
+        $this->assertSame('job-grade', $result['jobid']);
+    }
+
     public function test_authorship_check_logs_the_stored_result(): void {
         $submissionid = $this->enable_and_submit();
         $record = author_storage::create_record(

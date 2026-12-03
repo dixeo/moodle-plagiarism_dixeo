@@ -25,11 +25,13 @@
 namespace plagiarism_dixeo\task;
 
 use local_dixeo\exception\consent_required_exception;
+use local_dixeo\exception\job_quota_exceeded_exception;
 use local_dixeo\external\service_factory;
 use local_dixeo\service\assign_submission_reader;
 use plagiarism_dixeo\authorship\authorship_persistence_adapter;
 use plagiarism_dixeo\automation\analysis_gate;
 use plagiarism_dixeo\event\grade_draft_created;
+use plagiarism_dixeo\external\assign_access;
 use plagiarism_dixeo\feedback\grade_feedback_storage;
 use plagiarism_dixeo\grading\grade_applier;
 
@@ -40,6 +42,12 @@ use plagiarism_dixeo\grading\grade_applier;
  * consent check belong to the student whose work it is. The proposal is stored in the plugin
  * table, then {@see apply_draft_grade} writes it to the gradebook as the teacher who switched
  * automatic grading on. When no such teacher qualifies, the draft is kept for a teacher.
+ *
+ * A final Submit is graded without a quota. Every other run (an editable save on an assignment
+ * without the submit button, a task without the final flag) counts toward the student's hourly
+ * job quota for the assignment ({@see assign_access::student_job_quota()}), shared with the
+ * analysis and the student's manual actions. A refused run sends nothing, is not retried and
+ * leaves the previous automatic grade in place.
  */
 class stage_draft_grade extends \core\task\adhoc_task {
     /** @var string Component the stored proposal belongs to. */
@@ -100,12 +108,21 @@ class stage_draft_grade extends \core\task\adhoc_task {
         $reader = new assign_submission_reader();
         $assignmentcontext = $reader->get_assignment_context($cmid, $courseid);
 
+        $bounded = empty($data['finalsubmit']);
         $service = service_factory::get_assign_ux_service(new authorship_persistence_adapter());
         try {
-            $operation = $service->submit_grade_and_wait($courseid, $cmid, $userid);
+            $operation = $service->submit_grade_and_wait(
+                $courseid,
+                $cmid,
+                $userid,
+                $bounded ? assign_access::student_job_quota() : null
+            );
         } catch (consent_required_exception $e) {
             // Terms withdrawn since queueing: nothing is sent and a retry would not help.
             mtrace('plagiarism_dixeo: terms not current, nothing sent.');
+            return;
+        } catch (job_quota_exceeded_exception $e) {
+            mtrace('plagiarism_dixeo: job limit reached for this student and assignment, no draft grade prepared.');
             return;
         }
         if (!$operation->completed) {

@@ -70,8 +70,8 @@ class observer {
      * A student submitted their work.
      *
      * Core fires this on Submit (final) and, on assignments without the submit button, on every
-     * save (editable). Only a final Submit marks the queued analysis as unbounded; every other
-     * run counts toward the student's job quota for the assignment.
+     * save (editable). Only a final Submit marks the queued analysis and draft grade as unbounded;
+     * every other run counts toward the student's job quota for the assignment.
      *
      * @param base $event mod_assign assessable_submitted event.
      */
@@ -89,7 +89,7 @@ class observer {
         self::dispatch_analysis($cmid, $courseid, $userid, $submissionid, analysis_gate::TRIGGER_SUBMIT, $finalsubmit);
 
         if (analysis_gate::is_available() && analysis_gate::wants_draft_grade($cmid)) {
-            self::dispatch(new stage_draft_grade(), $cmid, $courseid, $userid, $submissionid);
+            self::dispatch(new stage_draft_grade(), $cmid, $courseid, $userid, $submissionid, $finalsubmit);
         }
     }
 

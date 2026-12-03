@@ -25,7 +25,9 @@
 
 namespace plagiarism_dixeo;
 
+use local_dixeo\dto\job_quota;
 use local_dixeo\dto\operation_result;
+use local_dixeo\exception\job_quota_exceeded_exception;
 use local_dixeo\external\service_factory;
 use local_dixeo\service\assign_ux_service;
 use plagiarism_dixeo\automation\analysis_gate;
@@ -43,6 +45,7 @@ use plagiarism_dixeo\task\stage_draft_grade;
  * @covers \plagiarism_dixeo\feedback\grade_feedback_storage
  * @covers \plagiarism_dixeo\grading\grade_applier
  * @covers \plagiarism_dixeo\observer::submission_graded
+ * @covers \plagiarism_dixeo\observer::submission_submitted
  * @covers \plagiarism_dixeo\task\stage_draft_grade
  * @covers \plagiarism_dixeo\task\apply_draft_grade
  */
@@ -129,15 +132,29 @@ final class draft_grading_test extends \advanced_testcase {
 
     /**
      * Fire the event a student submitting for grading would.
+     *
+     * @param bool $editable Whether the submission stays editable, as on every save of an assignment without the submit button.
      */
-    private function fire_submitted(): void {
+    private function fire_submitted(bool $editable = false): void {
         \mod_assign\event\assessable_submitted::create([
             'context' => \context_module::instance((int) $this->assign->cmid),
             'courseid' => (int) $this->course->id,
             'userid' => (int) $this->student->id,
             'objectid' => $this->submissionid,
-            'other' => ['submission_editable' => false],
+            'other' => ['submission_editable' => $editable],
         ])->trigger();
+    }
+
+    /**
+     * Custom data of the queued staging task.
+     *
+     * @return array
+     */
+    private function queued_staging_data(): array {
+        global $DB;
+
+        $task = $DB->get_record('task_adhoc', ['classname' => '\\' . stage_draft_grade::class], '*', MUST_EXIST);
+        return json_decode($task->customdata, true);
     }
 
     public function test_submitting_queues_a_draft_grade_when_the_teacher_asked_for_one(): void {
@@ -396,20 +413,31 @@ final class draft_grading_test extends \advanced_testcase {
 
     /**
      * Run the staging task as the student, as the observer queues it.
+     *
+     * @param bool $finalsubmit Whether the task serves a final Submit.
+     * @return string Output the task printed.
      */
-    private function run_staging_task(): void {
+    private function run_staging_task(bool $finalsubmit = false): string {
         $this->setUser($this->student);
         $task = new stage_draft_grade();
-        $task->set_custom_data([
+        $data = [
             'cmid' => (int) $this->assign->cmid,
             'courseid' => (int) $this->course->id,
             'userid' => (int) $this->student->id,
             'submissionid' => $this->submissionid,
-        ]);
+        ];
+        if ($finalsubmit) {
+            $data['finalsubmit'] = true;
+        }
+        $task->set_custom_data($data);
         ob_start();
-        $task->execute();
-        ob_end_clean();
-        $this->setUser(null);
+        try {
+            $task->execute();
+        } finally {
+            $output = ob_get_clean();
+            $this->setUser(null);
+        }
+        return $output;
     }
 
     /**
@@ -471,6 +499,89 @@ final class draft_grading_test extends \advanced_testcase {
             'assignment' => (int) $this->assign->id,
             'userid' => (int) $this->student->id,
         ]) ?: null;
+    }
+
+    public function test_an_editable_save_queues_a_bounded_draft_grade(): void {
+        $this->fire_submitted(true);
+
+        $this->assertArrayNotHasKey('finalsubmit', $this->queued_staging_data());
+    }
+
+    public function test_a_final_submit_queues_an_unbounded_draft_grade(): void {
+        $this->fire_submitted();
+
+        $this->assertTrue($this->queued_staging_data()['finalsubmit']);
+    }
+
+    public function test_a_bounded_draft_grade_sends_nothing_once_the_limit_is_reached(): void {
+        global $DB;
+
+        $this->switch_on_as($this->teacher);
+        $mock = $this->createMock(assign_ux_service::class);
+        $mock->expects($this->once())
+            ->method('submit_grade_and_wait')
+            ->with(
+                (int) $this->course->id,
+                (int) $this->assign->cmid,
+                (int) $this->student->id,
+                $this->isInstanceOf(job_quota::class)
+            )
+            ->willThrowException(new job_quota_exceeded_exception());
+        $mock->expects($this->never())->method('map_grade_result');
+        service_factory::set_test_assign_ux_service($mock);
+
+        $output = $this->run_staging_task();
+
+        $this->assertStringContainsString('job limit reached for this student and assignment, no draft grade prepared', $output);
+        $this->assertNull($this->stored_draft());
+        $this->assertSame(0, $DB->count_records('task_adhoc', ['classname' => '\\' . apply_draft_grade::class]));
+        $this->assertNull($this->assign_grade());
+    }
+
+    public function test_a_bounded_draft_grade_uses_the_student_quota_for_the_assignment(): void {
+        $quotas = [];
+        $mapped = [
+            'gradingmethod' => grade_feedback_storage::METHOD_SIMPLE,
+            'analysis' => 'Clear structure.',
+            'feedback' => '<p>Well argued.</p>',
+            'grade' => 70.0,
+        ];
+        $mock = $this->createMock(assign_ux_service::class);
+        $mock->method('submit_grade_and_wait')->willReturnCallback(
+            function (int $courseid, int $cmid, int $userid, ?job_quota $quota) use (&$quotas, $mapped): operation_result {
+                $quotas[] = $quota;
+                return new operation_result(true, 'job-grade', $mapped);
+            }
+        );
+        $mock->method('map_grade_result')->willReturn($mapped);
+        service_factory::set_test_assign_ux_service($mock);
+
+        $this->run_staging_task();
+
+        $this->assertCount(1, $quotas);
+        $this->assertSame(\plagiarism_dixeo\external\assign_access::STUDENT_JOBS_PER_HOUR, $quotas[0]->limit);
+        $this->assertSame(HOURSECS, $quotas[0]->windowseconds);
+        $this->assertSame(job_quota::SCOPE_MODULE, $quotas[0]->scope);
+    }
+
+    public function test_a_final_submit_draft_grade_is_sent_without_a_quota(): void {
+        $mapped = [
+            'gradingmethod' => grade_feedback_storage::METHOD_SIMPLE,
+            'analysis' => 'Clear structure.',
+            'feedback' => '<p>Well argued.</p>',
+            'grade' => 70.0,
+        ];
+        $mock = $this->createMock(assign_ux_service::class);
+        $mock->expects($this->once())
+            ->method('submit_grade_and_wait')
+            ->with($this->anything(), $this->anything(), $this->anything(), $this->isNull())
+            ->willReturn(new operation_result(true, 'job-grade', $mapped));
+        $mock->method('map_grade_result')->willReturn($mapped);
+        service_factory::set_test_assign_ux_service($mock);
+
+        $this->run_staging_task(true);
+
+        $this->assertSame(grade_feedback_storage::STATUS_DRAFT, $this->stored_draft()->status);
     }
 
     public function test_a_draft_is_staged_with_grading_on_and_feedback_off(): void {

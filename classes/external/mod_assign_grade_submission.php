@@ -75,18 +75,8 @@ class mod_assign_grade_submission extends external_api {
             $submissiondata = $reader->get_submission_data((int) $cm->id, $params['userid'], $courseid);
             $submissionid = isset($submissiondata['submission']->id) ? (int) $submissiondata['submission']->id : 0;
 
-            $adapter = new authorship_persistence_adapter();
-            $authorship = $submissionid > 0
-                ? $adapter->get_authorship_by_context($params['userid'], 'mod_assign', 'submission', $submissionid)
-                : null;
-
-            $service = service_factory::get_assign_ux_service($adapter);
-            $operation = $service->submit_grade(
-                $courseid,
-                (int) $cm->id,
-                $params['userid'],
-                $authorship
-            );
+            $service = service_factory::get_assign_ux_service(new authorship_persistence_adapter());
+            $operation = $service->submit_grade($courseid, (int) $cm->id, $params['userid']);
 
             analysis_requested::create([
                 'context' => $context,
