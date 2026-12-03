@@ -165,9 +165,10 @@ class observer {
      * Track who switched automatic grading on for an assignment.
      *
      * Only a deliberate activity-level On from a real user acting for themselves is recorded.
-     * Off, an inherited value, a copy of the Dixeo value onto a new assignment, a write made
-     * while logged in as someone else, and a write with no user clear the record, so automatic
-     * grading then keeps drafts.
+     * Off, an inherited value, a copy of the Dixeo value onto a new assignment, a value restored
+     * from a backup (including a duplicate or course copy), a write made while logged in as
+     * someone else, and a write with no user clear the record, so automatic grading then keeps
+     * drafts.
      *
      * @param \local_dixeo\event\setting_updated $event Catalogue setting change.
      */
@@ -193,6 +194,7 @@ class observer {
         $deliberate = $resolved->get_source() === \local_dixeo\settings\resolver::LAYER_ACTIVITY
             && $resolved->get_value() === '1'
             && empty($event->other['defaultcopy'])
+            && empty($event->other['restored'])
             && $userid > 0
             && !isguestuser($userid)
             && !\core\session\manager::is_loggedinas();

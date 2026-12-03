@@ -33,6 +33,7 @@ use plagiarism_dixeo\grading\autograde_enabler;
  *
  * @covers \plagiarism_dixeo\observer::setting_updated
  * @covers \plagiarism_dixeo\grading\autograde_enabler
+ * @covers \plagiarism_dixeo\grading\grade_applier::resolve_grader_id
  */
 final class autograde_enabler_test extends \advanced_testcase {
     /** @var \stdClass Course. */
@@ -154,6 +155,23 @@ final class autograde_enabler_test extends \advanced_testcase {
         $this->set_activity_value('1');
 
         $this->assertSame(0, autograde_enabler::get_userid((int) $this->assign->cmid));
+    }
+
+    public function test_a_value_restored_from_a_backup_records_nobody(): void {
+        global $DB;
+
+        $cmid = (int) $this->assign->cmid;
+        $DB->delete_records('local_dixeo_setting', ['contextid' => $this->context->id]);
+        autograde_enabler::record($cmid, (int) $this->teacher->id);
+        $this->setAdminUser();
+
+        service_factory::get_settings_config()->restore_value('plagiarism_dixeo', 'enable_auto_grading', $this->context, '1');
+
+        $resolved = service_factory::get_settings_config()->get('plagiarism_dixeo', 'enable_auto_grading', $this->context);
+        $this->assertSame(\local_dixeo\settings\resolver::LAYER_ACTIVITY, $resolved->get_source());
+        $this->assertSame('1', $resolved->get_value());
+        $this->assertSame(0, autograde_enabler::get_userid($cmid));
+        $this->assertSame(0, \plagiarism_dixeo\grading\grade_applier::resolve_grader_id($cmid));
     }
 
     public function test_other_settings_leave_the_record_alone(): void {
