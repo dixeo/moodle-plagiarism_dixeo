@@ -35,7 +35,8 @@ use plagiarism_dixeo\automation\analysis_gate;
  * An adhoc task that exhausts its retries, or a site that was down when the queue was
  * drained, can leave a record stuck without a score. This sweeps those up rather than
  * leaving the student with a panel that never resolves. A student who has not accepted the
- * current Dixeo Terms of Use is skipped until they do.
+ * current Dixeo Terms of Use is skipped until they do. A requeued analysis counts toward the
+ * student's job quota for the assignment.
  */
 class retry_pending_analysis extends \core\task\scheduled_task {
     /** @var int How many stuck records to requeue in one run. */

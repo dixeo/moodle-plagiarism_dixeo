@@ -196,8 +196,9 @@ final class automation_test extends \advanced_testcase {
      * Fire the event the given trigger corresponds to.
      *
      * @param string $trigger One of the analysis_gate TRIGGER_* constants.
+     * @param bool $editable Whether the submission stays editable, as on every save of an assignment without the submit button.
      */
-    private function fire_submission_event(string $trigger): void {
+    private function fire_submission_event(string $trigger, bool $editable = false): void {
         $params = [
             'context' => \context_module::instance((int) $this->assign->cmid),
             'courseid' => (int) $this->course->id,
@@ -206,7 +207,7 @@ final class automation_test extends \advanced_testcase {
             'other' => [
                 'content' => 'Some work.',
                 'pathnamehashes' => [],
-                'submission_editable' => false,
+                'submission_editable' => $editable,
             ],
         ];
 
@@ -363,6 +364,38 @@ final class automation_test extends \advanced_testcase {
         $data = json_decode($task->customdata, true);
         $this->assertSame((int) $this->assign->cmid, $data['cmid']);
         $this->assertSame($this->submissionid, $data['submissionid']);
+    }
+
+    public function test_a_save_that_leaves_the_submission_editable_queues_a_bounded_analysis(): void {
+        global $DB;
+
+        $this->fire_submission_event(analysis_gate::TRIGGER_SUBMIT, true);
+
+        $task = $DB->get_record('task_adhoc', ['classname' => '\\' . analyze_submission::class], '*', MUST_EXIST);
+        $this->assertArrayNotHasKey('finalsubmit', json_decode($task->customdata, true));
+    }
+
+    public function test_a_final_submit_queues_an_unbounded_analysis(): void {
+        global $DB;
+
+        $this->fire_submission_event(analysis_gate::TRIGGER_SUBMIT);
+
+        $task = $DB->get_record('task_adhoc', ['classname' => '\\' . analyze_submission::class], '*', MUST_EXIST);
+        $this->assertTrue(json_decode($task->customdata, true)['finalsubmit']);
+    }
+
+    public function test_an_upload_queues_the_same_task_data_as_before(): void {
+        global $DB;
+
+        set_config('assign_trigger', analysis_gate::TRIGGER_UPLOAD, 'plagiarism_dixeo');
+
+        $this->fire_submission_event(analysis_gate::TRIGGER_UPLOAD);
+
+        $task = $DB->get_record('task_adhoc', ['classname' => '\\' . analyze_submission::class], '*', MUST_EXIST);
+        $this->assertSame(
+            ['cmid', 'courseid', 'userid', 'submissionid'],
+            array_keys(json_decode($task->customdata, true))
+        );
     }
 
     public function test_editing_a_submission_discards_the_previous_analysis(): void {

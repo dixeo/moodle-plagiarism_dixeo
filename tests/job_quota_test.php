@@ -51,6 +51,7 @@ use plagiarism_dixeo\task\analyze_submission;
  * @covers \plagiarism_dixeo\external\mod_assign_pre_submission
  * @covers \plagiarism_dixeo\external\check_authorship
  * @covers \plagiarism_dixeo\task\analyze_submission
+ * @covers \plagiarism_dixeo\observer::submission_submitted
  */
 final class job_quota_test extends \advanced_testcase {
     /** @var \stdClass Course. */
@@ -316,7 +317,7 @@ final class job_quota_test extends \advanced_testcase {
         ));
     }
 
-    public function test_submit_analysis_sends_without_a_quota(): void {
+    public function test_final_submit_analysis_sends_without_a_quota(): void {
         set_config('assign_trigger', analysis_gate::TRIGGER_SUBMIT, 'plagiarism_dixeo');
         $mock = $this->createMock(assign_ux_service::class);
         $mock->expects($this->once())
@@ -338,9 +339,80 @@ final class job_quota_test extends \advanced_testcase {
         $mock->method('map_authorship_result')->willReturn(['confidence' => 90.0, 'explanation' => 'Consistent.']);
         service_factory::set_test_assign_ux_service($mock);
 
-        $this->run_analysis_task();
+        $this->run_analysis_task(true);
 
         $this->assertTrue($this->has_stored_feedback());
+    }
+
+    public function test_an_editable_save_on_the_submit_trigger_sends_nothing_once_the_limit_is_reached(): void {
+        set_config('assign_trigger', analysis_gate::TRIGGER_SUBMIT, 'plagiarism_dixeo');
+        $this->fire_assessable_submitted(true);
+        $tasks = \core\task\manager::get_adhoc_tasks('\\' . analyze_submission::class);
+        $this->assertCount(1, $tasks);
+        $this->register_earlier_jobs(assign_access::STUDENT_JOBS_PER_HOUR);
+        $this->use_mocked_api();
+
+        ob_start();
+        try {
+            reset($tasks)->execute();
+        } finally {
+            $output = ob_get_clean();
+        }
+
+        $this->assertSame([], $this->posted);
+        $this->assertStringContainsString('job limit reached for this student and assignment', $output);
+        $this->assertFalse($this->has_stored_feedback());
+        $this->assertNull(author_storage::get_record_by_context(
+            (int) $this->student->id,
+            'mod_assign',
+            'submission',
+            (int) $this->submission->id
+        ));
+    }
+
+    public function test_a_final_submit_still_sends_once_the_limit_is_reached(): void {
+        set_config('assign_trigger', analysis_gate::TRIGGER_SUBMIT, 'plagiarism_dixeo');
+        $this->fire_assessable_submitted(false);
+        $tasks = \core\task\manager::get_adhoc_tasks('\\' . analyze_submission::class);
+        $this->assertCount(1, $tasks);
+        $this->register_earlier_jobs(assign_access::STUDENT_JOBS_PER_HOUR);
+        $this->use_mocked_api();
+
+        ob_start();
+        try {
+            reset($tasks)->execute();
+        } finally {
+            ob_end_clean();
+        }
+
+        $this->assertContains(assign_ux_service::ENDPOINT_REVIEW, $this->posted);
+        $this->assertTrue($this->has_stored_feedback());
+    }
+
+    public function test_a_submit_trigger_task_without_the_final_flag_is_bounded(): void {
+        set_config('assign_trigger', analysis_gate::TRIGGER_SUBMIT, 'plagiarism_dixeo');
+        $this->register_earlier_jobs(assign_access::STUDENT_JOBS_PER_HOUR);
+        $this->use_mocked_api();
+
+        $this->run_analysis_task();
+
+        $this->assertSame([], $this->posted);
+        $this->assertFalse($this->has_stored_feedback());
+    }
+
+    /**
+     * Fire the assessable_submitted event core fires for the student's submission.
+     *
+     * @param bool $editable Whether the submission stays editable, as on every save of an assignment without the submit button.
+     */
+    private function fire_assessable_submitted(bool $editable): void {
+        \mod_assign\event\assessable_submitted::create([
+            'context' => \context_module::instance((int) $this->assign->cmid),
+            'courseid' => (int) $this->course->id,
+            'userid' => (int) $this->student->id,
+            'objectid' => (int) $this->submission->id,
+            'other' => ['submission_editable' => $editable],
+        ])->trigger();
     }
 
     public function test_manual_analyze_after_an_upload_analysis_shares_the_limit(): void {
@@ -370,15 +442,21 @@ final class job_quota_test extends \advanced_testcase {
 
     /**
      * Run the automatic analysis task for the student's submission, as the student.
+     *
+     * @param bool $finalsubmit Whether the task serves a final Submit.
      */
-    private function run_analysis_task(): void {
+    private function run_analysis_task(bool $finalsubmit = false): void {
         $task = new analyze_submission();
-        $task->set_custom_data([
+        $data = [
             'cmid' => (int) $this->assign->cmid,
             'courseid' => (int) $this->course->id,
             'userid' => (int) $this->student->id,
             'submissionid' => (int) $this->submission->id,
-        ]);
+        ];
+        if ($finalsubmit) {
+            $data['finalsubmit'] = true;
+        }
+        $task->set_custom_data($data);
         ob_start();
         try {
             $task->execute();

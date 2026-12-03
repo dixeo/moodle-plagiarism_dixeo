@@ -50,8 +50,9 @@ use plagiarism_dixeo\feedback\presubmission_feedback_storage;
  * shares that budget with the student's manual Analyze and authorship checks. Once the quota is
  * used up the task sends nothing and is not retried. Manual Analyze on an unchanged submission
  * returns the stored feedback, and a settled authorship check returns the stored record, without
- * a job; a manual Analyze of a newer version is refused until the quota frees up. On the submit
- * trigger the task runs once per submission and sends without a quota.
+ * a job; a manual Analyze of a newer version is refused until the quota frees up. Only a final
+ * Submit on the submit trigger sends without a quota; every other run (an editable save on an
+ * assignment without the submit button, an upload, a retry) counts toward the student's quota.
  */
 class analyze_submission extends \core\task\adhoc_task {
     /** @var string Component the stored analysis belongs to. */
@@ -117,7 +118,7 @@ class analyze_submission extends \core\task\adhoc_task {
             'other' => ['itemid' => $submissionid],
         ])->trigger();
 
-        $bounded = analysis_gate::get_trigger() === analysis_gate::TRIGGER_UPLOAD;
+        $bounded = empty($data['finalsubmit']) || analysis_gate::get_trigger() === analysis_gate::TRIGGER_UPLOAD;
         $service = service_factory::get_assign_ux_service(new authorship_persistence_adapter());
 
         // Terms withdrawn or the job quota used up since queueing: a retry would not help.

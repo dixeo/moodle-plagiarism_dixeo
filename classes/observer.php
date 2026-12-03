@@ -67,7 +67,11 @@ class observer {
     }
 
     /**
-     * A student submitted their work for grading.
+     * A student submitted their work.
+     *
+     * Core fires this on Submit (final) and, on assignments without the submit button, on every
+     * save (editable). Only a final Submit marks the queued analysis as unbounded; every other
+     * run counts toward the student's job quota for the assignment.
      *
      * @param base $event mod_assign assessable_submitted event.
      */
@@ -79,8 +83,10 @@ class observer {
         $courseid = (int) $event->courseid;
         $userid = (int) $event->userid;
         $submissionid = (int) $event->objectid;
+        // Core always sets the key; a missing key counts as an editable save.
+        $finalsubmit = isset($event->other['submission_editable']) && !$event->other['submission_editable'];
 
-        self::dispatch_analysis($cmid, $courseid, $userid, $submissionid, analysis_gate::TRIGGER_SUBMIT);
+        self::dispatch_analysis($cmid, $courseid, $userid, $submissionid, analysis_gate::TRIGGER_SUBMIT, $finalsubmit);
 
         if (analysis_gate::is_available() && analysis_gate::wants_draft_grade($cmid)) {
             self::dispatch(new stage_draft_grade(), $cmid, $courseid, $userid, $submissionid);
@@ -254,19 +260,21 @@ class observer {
      * @param int $userid Student user id.
      * @param int $submissionid Assign submission id.
      * @param string $trigger The trigger that fired.
+     * @param bool $finalsubmit Whether the event is a final Submit, which is analysed without a job quota.
      */
     private static function dispatch_analysis(
         int $cmid,
         int $courseid,
         int $userid,
         int $submissionid,
-        string $trigger
+        string $trigger,
+        bool $finalsubmit = false
     ): void {
         if (!analysis_gate::should_analyse($cmid, $trigger)) {
             return;
         }
 
-        self::dispatch(new analyze_submission(), $cmid, $courseid, $userid, $submissionid);
+        self::dispatch(new analyze_submission(), $cmid, $courseid, $userid, $submissionid, $finalsubmit);
     }
 
     /**
@@ -277,13 +285,15 @@ class observer {
      * @param int $courseid Course id.
      * @param int $userid Student user id.
      * @param int $submissionid Assign submission id.
+     * @param bool $finalsubmit Whether the task serves a final Submit, which runs without a job quota.
      */
     private static function dispatch(
         \core\task\adhoc_task $task,
         int $cmid,
         int $courseid,
         int $userid,
-        int $submissionid
+        int $submissionid,
+        bool $finalsubmit = false
     ): void {
         if ($cmid <= 0 || $courseid <= 0 || $userid <= 0 || $submissionid <= 0) {
             return;
@@ -295,12 +305,16 @@ class observer {
 
         $task->set_component('plagiarism_dixeo');
         $task->set_userid($userid);
-        $task->set_custom_data([
+        $data = [
             'cmid' => $cmid,
             'courseid' => $courseid,
             'userid' => $userid,
             'submissionid' => $submissionid,
-        ]);
+        ];
+        if ($finalsubmit) {
+            $data['finalsubmit'] = true;
+        }
+        $task->set_custom_data($data);
 
         // Saving a draft fires one event per submission plugin, so identical work is queued once.
         manager::queue_adhoc_task($task, true);
