@@ -75,6 +75,7 @@ final class consent_gate_test extends \advanced_testcase {
         parent::setUp();
         $this->resetAfterTest();
         require_once($CFG->dirroot . '/plagiarism/dixeo/lib.php');
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->set_consent_enabled(true);
 
         $CFG->enableplagiarism = 1;
         set_config('assignment_feedback_enabled', 1, 'plagiarism_dixeo');
@@ -303,5 +304,64 @@ final class consent_gate_test extends \advanced_testcase {
         $this->assertStringContainsString('terms not current', $output);
 
         $this->assertSame(0, $DB->count_records('plagiarism_dixeo_grade_feedback'));
+    }
+
+    public function test_the_observer_queues_analysis_without_terms_when_the_switch_is_off(): void {
+        global $DB;
+
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->set_consent_enabled(false);
+        $this->assertFalse($DB->record_exists('local_dixeo_consent', ['userid' => $this->student->id]));
+
+        \mod_assign\event\assessable_submitted::create([
+            'context' => \context_module::instance((int) $this->assign->cmid),
+            'courseid' => (int) $this->course->id,
+            'userid' => (int) $this->student->id,
+            'objectid' => $this->submissionid,
+            'other' => ['submission_editable' => false],
+        ])->trigger();
+
+        $this->assertSame(1, $DB->count_records('task_adhoc', ['classname' => '\\' . analyze_submission::class]));
+    }
+
+    public function test_the_retry_sweep_queues_a_student_without_terms_when_the_switch_is_off(): void {
+        global $DB;
+
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->set_consent_enabled(false);
+        $this->assertFalse($DB->record_exists('local_dixeo_consent', ['userid' => $this->student->id]));
+        $pending = author_storage::create_record((int) $this->student->id, 'mod_assign', 'submission', $this->submissionid);
+        $DB->set_field(author_storage::TABLE, 'timecreated', time() - HOURSECS, ['id' => $pending->id]);
+
+        ob_start();
+        (new retry_pending_analysis())->execute();
+        ob_end_clean();
+
+        $this->assertSame(1, $DB->count_records('task_adhoc', ['classname' => '\\' . analyze_submission::class]));
+    }
+
+    public function test_verify_authorship_passes_the_terms_gate_when_the_switch_is_off(): void {
+        global $DB;
+
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->set_consent_enabled(false);
+        $this->assertFalse($DB->record_exists('local_dixeo_consent', ['userid' => $this->student->id]));
+        $record = author_storage::create_record(
+            (int) $this->student->id,
+            'mod_assign',
+            'submission',
+            $this->submissionid,
+            [
+                'initial_confidence' => 40.0,
+                'quiz_data' => ['questions' => [['id' => 'q0', 'type' => 'open', 'text' => 'Why?']]],
+            ]
+        );
+        $this->forbid_sends();
+        $this->setUser($this->student);
+
+        try {
+            verify_authorship::execute((int) $record->id, '{"q0":"Because"}');
+            $this->fail('A quiz that was never started must be refused.');
+        } catch (\moodle_exception $e) {
+            $this->assertNotInstanceOf(consent_required_exception::class, $e);
+            $this->assertSame('quiz_not_started', $e->errorcode);
+        }
     }
 }
