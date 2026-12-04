@@ -61,6 +61,7 @@ $string['dixeo:mod_assign_pre_submission'] = 'Obter comentários sobre o trabalh
 $string['enable_auto_grading'] = 'Aplicar as notas automaticamente';
 $string['enable_auto_grading_help'] = 'Se estiver ativado, o Dixeo avalia cada submissão em segundo plano pouco depois de o estudante submeter e regista a nota em nome do professor que ativou esta opção. Pode alterar a nota depois. Se esse professor já não puder avaliar este trabalho, a proposta é mantida como rascunho para um professor rever. Se estiver desativado, nada é avaliado até usar o botão Avaliar na vista de avaliação. Requer Avaliação.';
 $string['error_connection'] = 'A ligação ao servidor foi perdida. Verifique a sua rede e tente novamente.';
+$string['error_unexpected'] = 'Algo correu mal. Tente novamente ou contacte o administrador.';
 $string['event_analysis_requested'] = 'Submissão enviada para análise';
 $string['event_authorship_checked'] = 'Avaliação de autoria registada';
 $string['event_grade_draft_applied'] = 'Nota em rascunho aplicada';

@@ -61,6 +61,7 @@ $string['dixeo:mod_assign_pre_submission'] = 'Ricevere un feedback sul compito p
 $string['enable_auto_grading'] = 'Applica i voti automaticamente';
 $string['enable_auto_grading_help'] = 'Se attivato, Dixeo valuta ogni consegna in background poco dopo che lo studente l\'ha consegnata e registra il voto a nome del docente che ha attivato questa opzione. Puoi modificare il voto in seguito. Se quel docente non può più valutare questo compito, la proposta viene conservata come bozza che un docente potrà verificare. Se disattivato, non viene valutato nulla finché non usi il pulsante Valuta nella vista di valutazione. Richiede Valutazione.';
 $string['error_connection'] = 'La connessione al server è stata persa. Controlla la rete e riprova.';
+$string['error_unexpected'] = 'Qualcosa è andato storto. Riprova o contatta l\'amministratore.';
 $string['event_analysis_requested'] = 'Consegna inviata per l\'analisi';
 $string['event_authorship_checked'] = 'Valutazione di paternità registrata';
 $string['event_grade_draft_applied'] = 'Voto in bozza applicato';

@@ -61,6 +61,7 @@ $string['dixeo:mod_assign_pre_submission'] = 'Feedback zur Aufgabe vor der Abgab
 $string['enable_auto_grading'] = 'Noten automatisch übernehmen';
 $string['enable_auto_grading_help'] = 'Wenn aktiviert, bewertet Dixeo jede Abgabe kurz nach der Abgabe durch den Studierenden im Hintergrund und ordnet die Note der Lehrkraft zu, die diese Option aktiviert hat. Die Note kann danach geändert werden. Kann diese Lehrkraft diese Aufgabe nicht mehr bewerten, wird der Vorschlag als Entwurf zur Prüfung durch eine Lehrkraft aufbewahrt. Wenn deaktiviert, wird nichts bewertet, bis Sie in der Bewertungsansicht die Schaltfläche Bewerten nutzen. Erfordert Bewertung.';
 $string['error_connection'] = 'Die Verbindung zum Server wurde unterbrochen. Prüfen Sie Ihr Netzwerk und versuchen Sie es erneut.';
+$string['error_unexpected'] = 'Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut oder kontaktieren Sie Ihren Administrator.';
 $string['event_analysis_requested'] = 'Abgabe zur Analyse gesendet';
 $string['event_authorship_checked'] = 'Urheberschaftsbewertung gespeichert';
 $string['event_grade_draft_applied'] = 'Entwurfsnote übernommen';

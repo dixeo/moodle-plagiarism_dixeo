@@ -61,6 +61,7 @@ $string['dixeo:mod_assign_pre_submission'] = 'Obtenir un retour sur le devoir av
 $string['enable_auto_grading'] = 'Appliquer les notes automatiquement';
 $string['enable_auto_grading_help'] = 'Lorsque cette option est activée, Dixeo note chaque remise en arrière-plan peu après la remise de l\'étudiant, et enregistre la note au nom de l\'enseignant qui a activé cette option. Vous pouvez modifier la note ensuite. Si cet enseignant ne peut plus évaluer ce devoir, la proposition est conservée comme brouillon pour qu\'un enseignant la vérifie. Lorsque cette option est désactivée, rien n\'est noté tant que vous n\'utilisez pas le bouton Noter dans la vue d\'évaluation. Nécessite Notation.';
 $string['error_connection'] = 'La connexion au serveur a été perdue. Vérifiez votre réseau et réessayez.';
+$string['error_unexpected'] = 'Une erreur s\'est produite. Veuillez réessayer ou contacter votre administrateur.';
 $string['event_analysis_requested'] = 'Remise envoyée pour analyse';
 $string['event_authorship_checked'] = 'Évaluation d\'authenticité enregistrée';
 $string['event_grade_draft_applied'] = 'Note brouillon appliquée';

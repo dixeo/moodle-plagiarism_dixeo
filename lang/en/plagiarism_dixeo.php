@@ -61,6 +61,7 @@ $string['dixeo:mod_assign_pre_submission'] = 'Get feedback on assignment before 
 $string['enable_auto_grading'] = 'Apply grades automatically';
 $string['enable_auto_grading_help'] = 'When enabled, Dixeo grades each submission in the background shortly after the student submits, and records the grade against the teacher who switched this on. You can change the grade afterwards. If that teacher can no longer grade this assignment, the proposal is kept as a draft for a teacher to review. When disabled, nothing is graded until you use the Grade button in the grader view. Requires Grading.';
 $string['error_connection'] = 'The connection to the server was lost. Check your network and try again.';
+$string['error_unexpected'] = 'Something went wrong. Please try again or contact your administrator.';
 $string['event_analysis_requested'] = 'Submission sent for analysis';
 $string['event_authorship_checked'] = 'Authorship evaluation recorded';
 $string['event_grade_draft_applied'] = 'Draft grade applied';

@@ -48,7 +48,7 @@ define(['core/str', 'local_dixeo/network'], function(Str, Network) {
          */
         function timeoutError() {
             return Str.get_string('job_poll_timeout', 'plagiarism_dixeo').then(function(msg) {
-                throw new Error(msg);
+                throw Network.userError(msg);
             });
         }
 

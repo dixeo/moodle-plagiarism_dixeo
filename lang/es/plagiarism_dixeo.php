@@ -61,6 +61,7 @@ $string['dixeo:mod_assign_pre_submission'] = 'Obtener comentarios sobre la tarea
 $string['enable_auto_grading'] = 'Aplicar las calificaciones automáticamente';
 $string['enable_auto_grading_help'] = 'Si está activado, Dixeo califica cada entrega en segundo plano poco después de que el estudiante la envíe y registra la calificación a nombre del profesor que activó esta opción. Después puede cambiar la calificación. Si ese profesor ya no puede calificar esta tarea, la propuesta se conserva como borrador para que la revise un profesor. Si está desactivado, no se califica nada hasta que use el botón Calificar en la vista de evaluación. Requiere Calificación.';
 $string['error_connection'] = 'Se perdió la conexión con el servidor. Comprueba tu red e inténtalo de nuevo.';
+$string['error_unexpected'] = 'Algo salió mal. Inténtelo de nuevo o contacte con el administrador.';
 $string['event_analysis_requested'] = 'Entrega enviada para análisis';
 $string['event_authorship_checked'] = 'Evaluación de autoría registrada';
 $string['event_grade_draft_applied'] = 'Calificación borrador aplicada';
