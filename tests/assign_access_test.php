@@ -45,6 +45,7 @@ final class assign_access_test extends \advanced_testcase {
     public function setUp(): void {
         parent::setUp();
         $this->resetAfterTest(true);
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
     }
 
     protected function tearDown(): void {

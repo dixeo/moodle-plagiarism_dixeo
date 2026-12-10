@@ -69,6 +69,7 @@ final class external_authorisation_test extends \advanced_testcase {
     public function setUp(): void {
         parent::setUp();
         $this->resetAfterTest(true);
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
 
         $this->course = $this->getDataGenerator()->create_course();
         $this->assign = $this->getDataGenerator()->create_module('assign', ['course' => $this->course->id]);

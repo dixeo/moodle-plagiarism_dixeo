@@ -74,6 +74,7 @@ final class consent_gate_test extends \advanced_testcase {
 
         parent::setUp();
         $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
         require_once($CFG->dirroot . '/plagiarism/dixeo/lib.php');
         $this->getDataGenerator()->get_plugin_generator('local_dixeo')->set_consent_enabled(true);
 

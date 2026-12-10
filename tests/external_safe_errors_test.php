@@ -50,6 +50,12 @@ require_once($CFG->dirroot . '/plagiarism/dixeo/lib.php');
  * @covers \plagiarism_dixeo\external\verify_authorship
  */
 final class external_safe_errors_test extends \advanced_testcase {
+    protected function setUp(): void {
+        parent::setUp();
+        $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
+    }
+
     protected function tearDown(): void {
         service_factory::reset();
         parent::tearDown();

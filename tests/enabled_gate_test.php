@@ -49,6 +49,12 @@ require_once($CFG->dirroot . '/plagiarism/dixeo/lib.php');
  * @covers     \plagiarism_dixeo\hook\output::amd_calls_for_url
  */
 final class enabled_gate_test extends \advanced_testcase {
+    protected function setUp(): void {
+        parent::setUp();
+        $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
+    }
+
     /**
      * Panels and the student disclosure are omitted while the course is off.
      */

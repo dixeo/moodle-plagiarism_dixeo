@@ -70,6 +70,7 @@ final class draft_grading_test extends \advanced_testcase {
 
         parent::setUp();
         $this->resetAfterTest(true);
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
 
         $CFG->enableplagiarism = 1;
         set_config('assignment_feedback_enabled', 1, 'plagiarism_dixeo');

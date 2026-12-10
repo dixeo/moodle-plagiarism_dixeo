@@ -44,6 +44,12 @@ require_once($CFG->dirroot . '/plagiarism/dixeo/tests/fixtures/race_lock_factory
  * @covers \plagiarism_dixeo\authorship\authorship::is_resumable_record
  */
 final class check_authorship_resume_test extends \advanced_testcase {
+    protected function setUp(): void {
+        parent::setUp();
+        $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
+    }
+
     protected function tearDown(): void {
         \plagiarism_dixeo\tests\race_lock_factory::before_lock(null, null);
         service_factory::reset();

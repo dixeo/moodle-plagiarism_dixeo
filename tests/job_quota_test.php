@@ -74,6 +74,7 @@ final class job_quota_test extends \advanced_testcase {
 
         parent::setUp();
         $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
         require_once($CFG->dirroot . '/plagiarism/dixeo/lib.php');
         // Locks taken in one process must exclude each other, which the database row factory guarantees.
         $CFG->lock_factory = '\\core\\lock\\db_record_lock_factory';
